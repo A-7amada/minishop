@@ -8,7 +8,7 @@ Rule Ahmed set tonight: no bare question - every decision carries a recommendati
 
 | Option | What it means | Cost |
 | --- | --- | --- |
-| **1 (recommended)** | One programme, two phases: harden to the Rafid standard **and** put tenancy in from the first migration, launch with one pilot store, then open signup and billing | 132 working days to launchable; a real store live at day 43 |
+| **1 (recommended)** | One programme, two phases: harden to the Rafid standard **and** put tenancy in from the first migration, launch with one pilot store, then open signup and billing | 133 working days to launchable; a real store live at day 43 |
 | 2 | Multi-tenant first, everything else after | about 25 more days before anything a merchant can use exists; every screen rewritten before it is designed |
 | 3 | Ship single-tenant now, multi-tenant later | 15-20 days of pure rework on top of the same feature work, done later under live data |
 | 4 | Never: sell a deployment per client | no product revenue, a deployment and support burden per client, and the post's model is unusable |

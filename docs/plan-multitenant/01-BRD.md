@@ -125,7 +125,7 @@ Keep MiniShop single-tenant and sell a deployment per client as a project.
 - The existing feature set preserved and completed where it is thin: real categories, product images, pagination, password reset, email.
 - A pilot store live on production infrastructure.
 
-### Phase B - the platform (sprints 9-18, 74.5 working days)
+### Phase B - the platform (sprints 9-18, 75.5 working days)
 
 - Self-service signup, store provisioning and an onboarding wizard that ends with a published store.
 - The per-order fee, wallet, top-ups, invoices, the flat plan for large merchants, and the affiliate programme.
@@ -279,7 +279,7 @@ Stated here as requirements; the stories and acceptance criteria are in [04-BACK
 
 Ahmed asked on 15 December what this does to the two open projects. Costed in [06-ESTIMATION.md](06-ESTIMATION.md) section 6:
 
-- Phase A is 57.5 working days and Phase B another 74.5, of one builder. That capacity has to come from somewhere.
+- Phase A is 57.5 working days and Phase B another 75.5, of one builder. That capacity has to come from somewhere.
 - The orchestrator already runs parallel builders, so the realistic model is one builder on MiniShop while HR and ERP keep their lanes. Sprints 1-3 are a hard chain; from sprint 5 the storefront, catalog and billing streams can run in parallel.
 - Calendar cost to Rafid: roughly 3-4 weeks of slower ERP progress if one existing builder moves; close to zero if a fourth builder is added.
 

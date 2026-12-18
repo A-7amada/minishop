@@ -1,4 +1,4 @@
-# Sprint plan - 18 sprints, 132 working days
+# Sprint plan - 18 sprints, 133 working days
 
 Sprints are sized by content, not by a calendar week: a sprint is 6-8 working days of one builder. The order is dependency-driven, not preference-driven - the tenancy chain cannot be parallelised inside itself, and billing cannot start before orders accrue fees.
 
@@ -22,7 +22,7 @@ Sprints are sized by content, not by a calendar week: a sprint is 6-8 working da
 | S16 | Storefront experience and email infrastructure | 7.5 | MS-1302, MS-1303, MS-1304, MS-1305, MS-1306 |
 | S17 | Notifications, security and the accessibility audit | 8 | MS-1401, MS-1402, MS-1403, MS-1501, MS-1502, MS-1503 |
 | S18 | Operations hardening and the console design pass | 9.5 | MS-1504, MS-1505, MS-1506, MS-1602, MS-1603, MS-1604 |
-| **Total** | | **132** | 78 features, 16 epics |
+| **Total** | | **133** | 79 features, 16 epics |
 
 ## What each sprint leaves behind
 
