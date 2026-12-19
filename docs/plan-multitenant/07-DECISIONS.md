@@ -1,6 +1,6 @@
 # Decisions
 
-Fourteen decisions, all approved by Ahmed on 19 December 2026 at 02:08 with a single "موافق" to the set. Each is recorded as taken, with the alternative that was rejected and why, because the reasoning is what makes this document useful in three months.
+Fifteen decisions: fourteen approved by Ahmed on 19 December 2026 at 02:08 with a single "موافق" to the set, and the fifteenth at 02:12 (four streams). Each is recorded as taken, with the alternative that was rejected and why, because the reasoning is what makes this document useful in three months.
 
 Nothing here is a proposal. If a decision is reopened, the date and the reason go under the same heading.
 
@@ -20,6 +20,7 @@ Nothing here is a proposal. If a decision is reopened, the date and the reason g
 | D12 | Storefront is server-rendered; the console is a plain SPA | 19 Dec 2026 |
 | D13 | JWT access token plus a rotating refresh cookie | 19 Dec 2026 |
 | D14 | The split ships as planned: API spine first, then both apps | 19 Dec 2026 |
+| D15 | Four parallel streams, targeting about 60 working days | 19 Dec 2026 (02:12) |
 
 ---
 
@@ -139,6 +140,21 @@ Nothing here is a proposal. If a decision is reopened, the date and the reason g
 **Decided:** API spine in Phase A, then the Angular console and storefront, both before a merchant is onboarded.
 
 **Rejected:** backend and API first with the Razor storefront kept alive (the same 55 days moved later, plus two front ends to maintain for months, and the pilot cannot take real merchants until the Angular storefront exists); Angular console first with a client-rendered storefront (about 145 days but no SEO at launch, which delays the shop window).
+
+## D15 - Four parallel streams, about 60 working days
+
+**Decided:** the work runs in four parallel streams under an orchestrator, with the commerce backend split into a catalog stream (C1) and an orders/shipping/customers stream (C2). Target: about 60 working days of calendar.
+
+**What it costs:** splitting one 54.5-day stream in two adds **6 working days** of real work - the seam contract, two migration lanes in one queue, seam integration tests, two test suites, and the extra review across the programme. So the effort is **176 working days**, not 170, and the 60-day calendar is computed from 176. It holds only if the console work starts at day 22; if it slips to day 30, the calendar drifts to about 66.
+
+**The seam, stated:** C2 reads catalog data only through `IProductSnapshotReader` and writes stock only through `IStockWriter`; C1 never reads order tables. Neither touches `Domain/**`, `Api/Contracts/**`, `AppDbContext` registrations or the migration queue.
+
+**Rejected:**
+- *Three streams* (commerce kept whole) - about 68-72 days, and the merged stream is the critical path at 48.5 days from day 16.
+- *Two streams* - about 95-100 days.
+- *Four streams without the split cost counted* - a 60-day promise that would arrive at about 64 and be explained as slippage. The 6 days are counted here so the number is real.
+
+**Fallback:** if a builder is lost, the model reverts to three streams (C1 and C2 merged) at about 68-72 days, and then to two. The stream table and both fallbacks are in [10-PARALLEL-EXECUTION.md](10-PARALLEL-EXECUTION.md).
 
 ---
 

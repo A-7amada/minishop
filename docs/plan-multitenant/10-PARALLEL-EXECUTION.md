@@ -1,12 +1,14 @@
-# Parallel execution plan
+# Parallel execution plan - four streams
 
-Ahmed, 19 December 2026: "حاول تشتغل parallel مش لازم sequential واعمل orchestration agent وتحت من sub agent" - work in parallel rather than sequentially, with an orchestration agent and sub-agents under it.
+Ahmed, 19 December 2026: "حاول تشتغل parallel مش لازم sequential واعمل orchestration agent وتحت من sub agent", then at 02:12 approving the four-stream shape: "موافق على ٤ مسارات فى ٦٠ يوم".
 
-This document is a **calendar view on top of the same work**. The estimate does not change: **170 working days of single-builder effort**. What changes is how many calendar days that takes when more than one builder works at once, and what has to be true for that to be safe rather than merely fast.
+This is the **model of record**. It is a calendar view on top of the work, and it does not shrink the work to make the calendar look better: the split costs 6 working days that were not in the 170, so the effort is **176 working days**, and about **60 working days of calendar** with four builders - which is the number Ahmed approved and which holds only because the split cost is inside it.
+
+Two and three streams stay documented as the fallback if a builder is lost.
 
 ## 1. Dependency graph
 
-Only these edges are real. Everything else in the sprint plan is ordered for readability, not because it must wait.
+Only these edges are real. The sprint plan's numbering hid parallelism in four places: catalog does not wait for onboarding, billing does not wait for shipping, customers do not wait for orders, and the storefront does not wait for the console.
 
 ```
 101 .NET 10 ──> 102 PostgreSQL/migrations ──> 103 CI ──> (everything merges through CI)
@@ -17,120 +19,139 @@ Only these edges are real. Everything else in the sprint plan is ordered for rea
                                                           │
                                                           ├──> 1701 token auth ──> 1702 contracts + client
                                                           │                            │
-                                                          │                            ├──> 1801 Angular workspace
-                                                          │                            │        │
-                                                          │                            │        ├──> 1802 auth screens
-                                                          │                            │        └──> 1803..1807 console screens
+                                                          │                            ├──> 1801 UI lib + shell ──> 1803..1807 console
                                                           │                            └──> 1808 storefront core ──> 1809 extras
                                                           └──> 203 TenantId everywhere ──> 204 RLS ──> 205 isolation suite
                                                                                      │
-                                                                                     ├──> 206 seeding
-                                                                                     ├──> 301/302/303 bootstrap
+                                                                                     ├──> 206 seeding / 301-303 bootstrap
+                                                                                     ├──> 401-405 platform API
+                                                                                     ├──> 601-605 onboarding
                                                                                      ├──> 701 categories ──> 702 products ──> 703 variants
                                                                                      │                                  ├──> 704 images
                                                                                      │                                  ├──> 705 listing/search
                                                                                      │                                  └──> 706 stock
-                                                                                     ├──> 1101 plans ──> 1102 subscriptions ──> 1103 fee ──> 1104 wallet
-                                                                                     │                                                        ├──> 1105 invoice
-                                                                                     │                                                        ├──> 1106 dunning
-                                                                                     │                                                        └──> 1201 gateway ──> 1202 webhook ──> 1203 refunds ──> 1204 settlement
-                                                                                     └──> 1301 customer accounts ──> 1302 addresses ──> 1303 reviews
+                                                                                     ├──> 1101 plans ──> 1102 ──> 1103 ──> 1104 wallet
+                                                                                     │                                     ├──> 1105 invoice
+                                                                                     │                                     ├──> 1106 dunning
+                                                                                     │                                     └──> 1201 gateway ──> 1202 webhook ──> 1203/1204
+                                                                                     └──> 1301 customers ──> 1302 addresses ──> 1303 reviews
 
 702/703/706 ──> 901 order list ──> 902 pipeline ──> 903 returns / 904 packing slip / 905 invoice
 1001 zones ──> 1002 governorates ──> 1003 COD / 1004 delivery estimate
-901 ──> 1304 search (needs order data for the no-results log)   [soft]
-1704 SSR ──> 1808 storefront core   [hard: the app must be SSR-buildable first]
+1704 SSR ──> 1808 storefront core
 ```
 
-**What only looked sequential.** In the sprint plan, catalog (E07) follows onboarding (E06) and billing (E11) follows shipping (E10). Neither is a dependency: E06 and E07 both depend only on tenancy (203), and E10 and E11 both depend only on the order model (901). The list was ordered for a single reader, not for a graph.
+**Four genuinely hard chains:** foundation (101 → 102 → 103), tenancy (201 → 202 → 203 → 204 → 205), the contract chain (1701 → 1702 → every screen), and the order chain (702 → 901 → 902 → 903/905).
 
-**The four genuinely hard chains** are: foundation (101 → 102 → 103), tenancy (201 → 202 → 203 → 204 → 205), the contract chain (1701 → 1702 → every Angular screen), and the order chain (702 → 901 → 902 → 903/905).
+## 2. The four streams and what each owns
 
-## 2. Streams and what each one owns
-
-Ownership is by file path, project and database object. Two streams that can write the same file are one stream.
+Ownership is by file path, project and database object. Two streams that can write the same file are one stream - which is why the commerce backend is split along a seam, not through the middle of a table.
 
 | Stream | Owns (paths) | Owns (database) | Features | Days |
 | --- | --- | --- | --- | --- |
-| **A. Platform and tenancy** | `src/MiniShop.Domain/**` (shared core: Money, Tenant, ITenantOwned), `Infrastructure/Persistence/**`, `Api/Middleware/TenantResolution*`, `migrations/**` (queue owner) | `Tenant`, `Session`, `RefreshToken`, `AuditEntry`, RLS policies, seed | 101-105, 201-206, 301-303 | 27 |
-| **B. API spine** | `Api/Controllers/v1/Auth*`, `Api/Contracts/**`, `Api/OpenApi/**`, `storefront/server/**` (SSR host), `.github/workflows/**` for the three builds | nothing of its own beyond `Session` reads | 1701-1705 | 15 |
-| **C. Commerce backend** | `Application/{Catalog,Cart,Checkout,Orders,Customers}/**`, `Api/Controllers/v1/{Catalog,Cart,Checkout,Orders,Customers}*`, `Infrastructure/Media/**` | `Category`, `Product`, `ProductVariant`, `ProductImage`, `Cart`, `Order`, `OrderLine`, `Shipment`, `Return`, `Coupon`, `Review`, `Customer`, `Address` | 401-405, 501-505, 601-605, 701-706, 801-804, 901-905, 1001-1004, 1301-1305 | 54.5 |
+| **A. Platform and tenancy** | `src/MiniShop.Domain/**` (shared core: Money, Tenant, ITenantOwned), `Infrastructure/Persistence/**`, `Api/Middleware/TenantResolution*`, `Api/Controllers/v1/Platform*`, `migrations/**` (queue owner) | `Tenant`, `Session`, `RefreshToken`, `AuditEntry`, platform tables, RLS policies, seed | 101-105, 201-206, 301-303, 401-405 | 33 |
+| **B. API spine, auth and onboarding** | `Api/Controllers/v1/Auth*`, `Api/Controllers/v1/Onboarding*`, `Api/Contracts/**`, `Api/OpenApi/**`, `storefront/server/**`, `.github/workflows/**` | reads `Session`; owns no tables of its own | 1701-1705, 601-605 | 21 |
+| **C1. Catalog and media** | `Application/Catalog/**`, `Application/Provisioning/**`, `Api/Controllers/v1/{Catalog,Stores,Media}*`, `Infrastructure/Media/**` | `Category`, `Product`, `ProductVariant`, `ProductImage`, `StoreSettings`, stock ledger | 501-505, 701-706, 801-804 | 22 |
+| **C2. Orders, shipping and customers** | `Application/{Cart,Checkout,Orders,Customers}/**`, `Api/Controllers/v1/{Cart,Checkout,Orders,Customers}*` | `Cart`, `CartLine`, `Order`, `OrderLine`, `Shipment`, `Return`, `Coupon`, `ShippingZone`, `ShippingRegion`, `ShippingSettings`, `Customer`, `Address`, `Review` | 901-905, 1001-1004, 1301-1305 | 20.5 |
 | **D. Billing and payments** | `Application/Billing/**`, `Api/Controllers/v1/{Billing,Wallet,Plans}*`, `Api/Controllers/v1/Webhooks*`, `Infrastructure/Payments/**` | `Plan`, `Subscription`, `Wallet`, `WalletEntry`, `FeeLine`, `Invoice`, `Affiliate`, `AffiliateCredit` | 1101-1107, 1201-1204 | 20 |
-| **E. Console and UI library** | `frontend/libs/ui/**`, `frontend/apps/console/**` | none (calls the API) | 1601, 1801-1807 | 30 |
+| **E. Console and UI library** | `frontend/libs/ui/**`, `frontend/apps/console/**` | none | 1601, 1801-1807 | 30 |
 | **F. Storefront** | `frontend/apps/storefront/**` | none | 1808, 1809 | 12 |
 | **G. Ops, notifications, security** | `Application/Notifications/**`, `Infrastructure/Email/**`, `Infrastructure/Jobs/**`, `tests/**` (non-isolation), `docs/**` | `jobs` table, audit reads | 1401-1403, 1501-1506 | 11.5 |
 
-Total: 170 days, unchanged.
+Work: 170 days. Split cost: 6 days (section 3). **Effort: 176 days.**
 
-Three shared things need an explicit owner or they become nobody's:
+### The seam between C1 and C2, stated before either starts
 
-- **`AppDbContext`** is written by A, C and D. Rule: each stream owns its own `IEntityTypeConfiguration<T>` files under `Infrastructure/Persistence/Configurations/<Area>/`, and the `DbSet` registrations are added by A only, in the weekly integration merge. No stream edits `AppDbContext` directly.
-- **`Api/Contracts`** is owned by B. A stream that needs a new DTO asks B for it in the same sprint; B lands it before the consumer starts.
-- **`libs/ui`** is owned by E. F consumes it and may not edit it; a change F needs is a one-line request to E, not a parallel edit.
+- **C2 reads catalog data only through `IProductSnapshotReader`**, an interface C1 owns and both agree on in the first two days: given a product id and a variant id, return name, SKU, price and availability. C2 copies those values onto the order line as an immutable snapshot.
+- **C2 never writes catalog tables.** Stock is decremented through `IStockWriter.Decrement(productId, variantId, quantity)`, which C1 implements with the conditional update that prevents oversell.
+- **C1 never reads order tables.** If catalog needs order-derived data (best sellers, low-stock forecasts), it reads a projection C2 publishes, not the tables.
+- **Neither touches:** `Domain/**` (A), `Api/Contracts/**` (B), `AppDbContext` registrations (A), the migration queue (A).
 
-## 3. Calendar time
+This seam is the reason the split is safe: the two streams share one interface file and one migration queue, and nothing else.
 
-| Builders | Calendar (working days) | Critical path | What it means |
+## 3. What the split costs, and why 60 already includes it
+
+Splitting one 54.5-day stream into two is not free. The six days:
+
+| Cost | Days | What it is |
+| --- | --- | --- |
+| Boundary contract | 1 | `IProductSnapshotReader`, `IStockWriter`, the DTOs both sides compile against, agreed before either starts |
+| Two migration lanes, one queue | 1 | entity configuration split by area, plus a CI check that a migration touches only its own area's tables |
+| Seam integration tests | 1.5 | order placed → stock decremented; product deleted → order line intact; variant removed → snapshot still renders |
+| Two test suites and fixtures | 1 | the catalog and order suites stop sharing fixtures and each builds its own |
+| Extra review and merge overhead | 1.5 | two pull-request streams where there was one, across the whole programme |
+| **Total** | **6** | |
+
+So the honest arithmetic is: **170 + 6 = 176 working days of effort**, and the four-builder calendar is computed from 176, not from 170. The 60 he approved holds, but only because the console work starts at day 22 (the UI library first, screens second) - if it slips to day 30, the calendar drifts to about 66.
+
+## 4. Calendar
+
+| Builders | Streams | Calendar (working days) | Critical path |
 | --- | --- | --- | --- |
-| 1 | 170 | the whole plan | the honest baseline |
-| 2 | about 95 | C (commerce backend) starting at day 16, then D and E | one builder carries the chain and the console, the other carries commerce and billing |
-| 3 | about 78 | C again, at 54.5 days from day 16 | the third builder clears E and G but cannot shorten C, which is the longest single stream |
-| 4 | about 78 | C | the fourth builder finishes D early and then idles behind C: no calendar gain |
-| 4, with C split | about 60 | C1 catalog (18) and C2 orders/shipping (20) run side by side | the only way past 70 without touching the estimate |
+| **4 (chosen)** | A, B, C1, C2, D, E1 (lib), E2 (screens), F, G | **about 58-60** | E2 console screens and C1 catalog, both starting at day 22 |
+| 3 (fallback) | C1+C2 merged back into one commerce stream | about 68-72 | the merged commerce stream at 48.5 days from day 16 |
+| 2 (fallback) | chain + commerce on one builder, console and storefront on the other | about 95-100 | the chain, then commerce |
+| 1 | everything | 176 | the whole plan |
 
-The arithmetic: total work 170; the chain before parallel work can start is 16 days; the longest stream is 54.5. With N builders, calendar ≈ max(16 + longest stream, 170 / N) × 1.1 for coordination. At N=3 that is max(70.5, 57) x 1.1 ≈ 78; at N=4 it is max(70.5, 42.5) x 1.1 ≈ 78, which is why the fourth builder does not help until C is split.
+The assignment that produces 58-60:
 
-**Splitting C** is worth doing once there are four builders: C1 owns catalog and media, C2 owns orders, shipping and customers, and they meet at the order line (C2 reads products, C1 does not read orders). That takes the critical path from 70 to about 60.
-
-## 4. What must stay sequential, and where the chain ends
-
-| Window | Days | What is in it | Why it cannot be parallel |
+| Builder | Day 0-16 | Day 16-22 | Day 22 onwards |
 | --- | --- | --- | --- |
-| Days 1-5 | 5 | 101 .NET 10, 102 PostgreSQL and migrations | one framework and one database provider; two builders on this is two people editing the same project files |
-| Days 6-9 | 4 | 201 Tenant, 202 host resolution | the tenant model is the shape every table takes |
-| Days 10-16 | 7 | 203 TenantId, 204 RLS, 205 isolation suite | one schema change, one migration, one proof; parallel edits here are how a policy gets missed |
-| Days 17-21 | 5 | 206 seeding, 301-303 bootstrap | they write to the same tenant model and the same seed path |
-| Days 17-22 | 6 | 1701 token auth, 1702 contracts and the generated client | the contract is the interface every screen depends on; it must exist before screens are built against it |
+| b1 | 101, 102, 103, 104, 105, 201, 202 | 203, 204, 205 | 206, 301-303, then 401-405, then G |
+| b2 | 1601 (tokens, from day 1) | 1701 | 1702, 1705, 1704, then 601-605 |
+| b3 | idle on backend; reviews | C1 starts | C1 to day 41, then F |
+| b4 | idle on backend; reviews | C2 starts | C2 to day 39, then D, then E1 and E2 |
 
-**The chain ends on day 16 for backend streams**: once RLS and the isolation suite are proven, C and D can both start (they touch different tables). **It ends on day 22 for anything with a screen**, because the generated Angular client is the contract the UI compiles against.
+The two idle days at the start are real: four builders cannot all work on the foundation, and pretending otherwise is how a plan lies. They are spent on review, on the Angular workspace skeleton, and on writing the seam interface.
 
-Practical rule: days 1-16 are one builder on the backend, plus one builder on `libs/ui` and the Angular workspace (E) from day 3, because the design tokens (1601) depend on nothing.
+## 5. What stays sequential, and where the chain ends
 
-## 5. Integration points
+| Window | Days | What is in it | Why |
+| --- | --- | --- | --- |
+| 1-5 | 5 | 101 .NET 10, 102 PostgreSQL and migrations | one framework, one provider, one project file |
+| 6-9 | 4 | 201 Tenant, 202 host resolution | the tenant model is the shape every table takes |
+| 10-16 | 7 | 203 TenantId, 204 RLS, 205 isolation suite | one schema change, one migration, one proof |
+| 17-22 | 6 | 206, 301-303, 1701, 1702 | bootstrap and the contract every screen compiles against |
+
+**Backend streams can start on day 16**, the day RLS and the isolation suite are proven. **Screens can start on day 22**, the day the generated Angular client exists. Four streams do not move either date: they are properties of the foundation, not of the team size.
+
+## 6. Integration points
 
 | Point | What it is | What makes it mergeable without a human |
 | --- | --- | --- |
-| `Api/Contracts` + OpenAPI | the interface between B and every other stream | B lands contract changes first; the generated client is rebuilt in CI and a diff fails the build, so a mismatch is caught before review |
-| Migrations | one ordered queue | only A creates migrations; a stream that needs a schema change opens a request with the entity diff, and A lands it on the integration branch the same day |
-| `libs/ui` | components E owns, F consumes | F never edits it; a needed change is a request with a screenshot, and E lands it in its next commit |
-| `AppDbContext` | registrations for every entity | A adds them in the weekly integration merge; streams ship their `IEntityTypeConfiguration` files independently |
-| Test database | integration tests | every branch runs migrations from empty in a container; no shared database, no manual state |
-| i18n keys | both Angular apps | keys are namespaced per feature (`catalog.*`, `orders.*`); a stream never edits another stream's key block |
-| Error envelope | one shape, used by every client | owned by B; a stream that needs a new code adds it in its own module and B reviews |
+| `Api/Contracts` + OpenAPI | the interface between B and every other stream | B lands contracts first; CI regenerates the client and fails on a diff |
+| Migrations | one ordered queue | only A creates them; a stream requests a schema change with its entity diff and A lands it the same day |
+| `IProductSnapshotReader` / `IStockWriter` | the C1/C2 seam | one interface file, owned by C1, changed only by agreement, covered by seam tests |
+| `libs/ui` | E owns, F consumes | F never edits it; a needed change is a request to E |
+| `AppDbContext` | registrations for every entity | A adds them in the daily integration merge; streams ship configurations only |
+| Test database | integration tests | every branch migrates from empty in a container |
+| i18n keys | both Angular apps | namespaced per feature; no stream edits another's key block |
+| Error envelope | one shape for every client | owned by B |
 
-## 6. Collision risks, and the rule that prevents each
+## 7. Collision risks and the rule that prevents each
 
 | Risk | Where it would bite | Rule |
 | --- | --- | --- |
-| Two migrations at once | catalog and billing both add a table in the same week | single migration queue owned by A; migrations land on the integration branch daily, never on a long-lived feature branch |
-| `AppDbContext` conflicts | every stream that adds an entity | `DbSet` registrations are A's alone; streams ship configurations only |
-| Shared domain types | `Money`, `OrderNumber`, `Sku` used by C and D | A owns `Domain/**`; changes are requested, not made |
-| `libs/ui` fork | F needs a variant of a component E owns | F composes from existing components; a new variant is E's work |
-| CI minutes | three builds per push times four builders | path filters per app, and the self-hosted runner already used for PeopleHub |
-| Test data drift | seeds changed by two streams | seeds are A's, and integration tests build their own fixtures |
-| Contract drift | a screen built against a DTO that changed | generated client + build failure on diff |
-| Order model churn | C2 changes `Order` while D reads it for fees | `Order` is frozen once 902 lands; D reads it, never changes it, and a needed field is a request to C |
+| Two migrations at once | catalog and billing add tables the same week | one queue, A lands them daily, CI checks the area |
+| `AppDbContext` conflicts | every stream adding an entity | A owns registrations; streams ship configurations |
+| Shared domain types | `Money`, `Sku`, `OrderNumber` used by C1, C2 and D | A owns `Domain/**`; changes are requested |
+| The C1/C2 seam drifting | C2 starts reading product tables directly for speed | the seam is a review checklist item and a test: no SQL from C2 touches a catalog table |
+| `libs/ui` fork | F needs a variant of a console component | F composes; a new variant is E's work |
+| CI minutes | three builds x four builders | path filters per app, plus the self-hosted runner already used for PeopleHub |
+| Contract drift | a screen built against a changed DTO | generated client, build failure on diff |
+| Order model churn | C2 changes `Order` while D reads it for fees | `Order` freezes once 902 lands; D reads, never writes |
 
-## 7. Orchestration
+## 8. Orchestration
 
-- One orchestrator agent holds the graph, the stream assignments and the merge queue. It does not write code.
-- One sub-agent per stream, each with its own branch prefix (`a/`, `b/`, `c/`, `d/`, `e/`, `f/`, `g/`) and its own definition of done.
-- A daily integration merge: every stream merges into `integration/parallel` at end of day; CI runs the full suite there; the orchestrator resolves the queue, not the builders.
-- A stream that needs to touch another stream's files stops and reports, rather than editing across the line. That is the rule that keeps the parallelism from costing more than it saves.
-- Ahmed reviews and merges to `main`, as his git rule requires. The parallel plan changes who writes code, not who approves it.
+- One orchestrator agent holds the graph, the stream assignments and the merge queue. It writes no code.
+- One sub-agent per stream, branch prefixes `a/`, `b/`, `c1/`, `c2/`, `d/`, `e/`, `f/`, `g/`.
+- A daily integration merge into `integration/parallel`; the orchestrator resolves the queue, not the builders.
+- A stream that needs to touch another stream's files stops and reports. That rule is what keeps four streams from costing more than they save.
+- Ahmed reviews and merges to `main`, as his git rule requires. Parallelism changes who writes code, not who approves it.
 
-## 8. What this does not change
+## 9. What this does not change
 
-- The estimate: 170 working days of effort.
-- The scope: 87 features, 18 epics, 14 decided.
-- The order of value: the API spine and the storefront still come before the console's polish, because a store that cannot take an order is not a product.
+- The scope: 87 features, 18 epics, 15 decisions.
+- The order of value: the API spine and the storefront before console polish.
+- The foundation dates: day 16 for backend streams, day 22 for screens.
+- The rule that nothing starts until Ahmed says so.

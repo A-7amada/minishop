@@ -1,6 +1,6 @@
 # Estimation - per feature
 
-All 14 decisions were approved on 19 Dec 2026 02:08 ([07-DECISIONS.md](07-DECISIONS.md)); 170 working days is the committed scope.
+All 15 decisions are taken ([07-DECISIONS.md](07-DECISIONS.md)). The work is **170 working days**; running it in four parallel streams adds **6 working days** of split cost (D15), so the effort to deliver is **176 working days**, and the calendar at four builders is about 58-60 working days.
 
 Unit: **working days** of one builder: implementation, tests, the story's test cases, the migration, and the documentation that goes with it, at the pace the Rafid sprints have actually run. Roughly one agent session of 4-6 hours plus review per working day.
 
@@ -231,3 +231,17 @@ The split is decided (D14) and ships as planned. These are the two routes that w
 | Cloudflare R2 account | MS-704 falls back to local disk, which loses images on every redeploy |
 | Render Starter decision | two sleeping services (API and SSR) in front of the first paying merchant |
 | Angular version and tooling | a major upgrade mid-build would cost 3-5 days; pin the version at sprint 1 |
+
+
+## Parallel split cost (D15)
+
+| Item | Days |
+| --- | --- |
+| Seam contract between the catalog and orders streams (`IProductSnapshotReader`, `IStockWriter`, shared DTOs) | 1 |
+| Two migration lanes into one queue, with a CI check that a migration touches only its own area | 1 |
+| Seam integration tests (order decrements stock; product deleted leaves the order line intact; variant removed leaves the snapshot renderable) | 1.5 |
+| Two test suites with their own fixtures instead of one | 1 |
+| Extra review and merge overhead across the programme | 1.5 |
+| **Total** | **6** |
+
+**170 days of work + 6 days of split cost = 176 days of effort.** The four-stream calendar is computed from 176, which is why the 60-day target holds only if the console starts at day 22. Full model: [10-PARALLEL-EXECUTION.md](10-PARALLEL-EXECUTION.md).

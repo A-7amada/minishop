@@ -7,7 +7,7 @@
 | Date | 19 December 2026 |
 | Owner | Ahmed Hamada |
 | Author | Instinct |
-| Status | Planning only. Nothing implemented, migrated or deployed. All 14 decisions approved 19 Dec 2026 02:08. |
+| Status | Planning only. Nothing implemented, migrated or deployed. All 15 decisions taken (14 on 19 Dec 2026 02:08, the execution model at 02:12). |
 | Supersedes | Nothing. MiniShop has never had a BRD. |
 | Related | [HLD](02-HLD.md), [gap analysis](03-GAP-ANALYSIS.md), [backlog](04-BACKLOG.md), [sprints](05-SPRINT-PLAN.md), [estimation](06-ESTIMATION.md), [decisions](07-DECISIONS.md) |
 
@@ -33,6 +33,8 @@ What that changes in this document:
 5. **The estimate rises from 133 to 170 working days**, and the reason is set out in [06-ESTIMATION.md](06-ESTIMATION.md): about 37 days of net new work, because the same screens are built twice over - once as an API contract, once as an Angular feature - and because a second build and deploy pipeline exists.
 
 What does not change: the commercial model, the tenancy decision, the Rafid architecture, the design identity, and the instruction to build nothing yet.
+
+**Execution model (D15, 02:12).** The work runs in four parallel streams under an orchestrator, with the commerce backend split into a catalog stream and an orders stream. The split adds 6 working days of real cost, so the effort is 176 working days and the calendar at four builders is about 58-60 working days. Details: [10-PARALLEL-EXECUTION.md](10-PARALLEL-EXECUTION.md).
 
 ## 2. Background
 
@@ -299,7 +301,7 @@ Ahmed asked on 15 December what this does to the two open projects. Costed in [0
 
 ## 17. Open decisions
 
-Fourteen decisions, all approved by Ahmed on 19 December 2026 at 02:08 with "موافق", each recorded with the alternative that was rejected and why: [07-DECISIONS.md](07-DECISIONS.md). Nothing in this document is open.
+Fifteen decisions, taken on 19 December 2026, each recorded with the alternative that was rejected and why: [07-DECISIONS.md](07-DECISIONS.md). Nothing in this document is open.
 
 ## 18. Glossary
 

@@ -17,7 +17,7 @@ Three consequences of that sentence, each argued in its own document:
 
 ## Size
 
-**170 working days** of one builder across **23 sprints**, 18 epics, 87 features. Foundation and isolation proven at day 29; the API and token auth live at day 36; a server-rendered storefront at day 44; a real pilot store at day 78.5; a merchant who can sell and be billed at day 158; launchable at day 170. With the orchestrator's parallel builders: roughly 95-105 calendar days with two, 70-75 with three. Full table: [06-ESTIMATION.md](06-ESTIMATION.md).
+**170 working days** of work across **23 sprints**, 18 epics, 87 features - **176 with the 6-day cost of splitting the backend into four parallel streams**, which delivers in about **58-60 working days of calendar** with four builders. Foundation and isolation proven at day 29; the API and token auth live at day 36; a server-rendered storefront at day 44; a real pilot store at day 78.5; a merchant who can sell and be billed at day 158; launchable at day 170. Fallbacks if a builder is lost: about 68-72 days with three streams, 95-100 with two. Full table: [06-ESTIMATION.md](06-ESTIMATION.md), model: [10-PARALLEL-EXECUTION.md](10-PARALLEL-EXECUTION.md).
 
 ## Files
 
@@ -29,9 +29,10 @@ Three consequences of that sentence, each argued in its own document:
 | [04-BACKLOG.md](04-BACKLOG.md) | 18 epics, 87 features, and every story with acceptance criteria and test cases. Two deferred epics written but not estimated. |
 | [05-SPRINT-PLAN.md](05-SPRINT-PLAN.md) | The 23 sprints in dependency order, with milestones. |
 | [06-ESTIMATION.md](06-ESTIMATION.md) | Per feature, per epic, per sprint, per milestone; uncertainty, release cuts, parallel execution, effect on Rafid. |
-| [07-DECISIONS.md](07-DECISIONS.md) | The 14 decisions, approved 19 Dec 2026, each with the rejected alternative and the reason. |
+| [07-DECISIONS.md](07-DECISIONS.md) | The 15 decisions, taken 19 Dec 2026, each with the rejected alternative and the reason. |
 | [08-DESIGN-IDENTITY.md](08-DESIGN-IDENTITY.md) | Rafid's identity where we work, a neutral shell where the merchant sells; tokens, components, RTL, accessibility. |
 | [09-COMPETITORS-AND-ADVANTAGE.md](09-COMPETITORS-AND-ADVANTAGE.md) | 13 competitors with live pricing, what the table means, our three advantages, what we will not claim. |
+| [10-PARALLEL-EXECUTION.md](10-PARALLEL-EXECUTION.md) | The four-stream model of record: dependency graph, stream ownership and the C1/C2 seam, the 6-day split cost, calendar at 4/3/2 builders, the day-16 and day-22 chain facts, integration points and collision rules. |
 
 ## The three things Ahmed should read first
 
