@@ -1,5 +1,7 @@
 # Sprint plan - 23 sprints, 170 working days
 
+All 14 decisions were approved on 19 Dec 2026 02:08 ([07-DECISIONS.md](07-DECISIONS.md)); this plan reflects them.
+
 Sprints are sized by content, not by a calendar week: 6-8 working days of one builder. The order is dependency-driven, and the API spine (E17) lands before the screens are built, because the Angular apps have nothing to talk to until it does.
 
 | Sprint | Theme | Working days | Features |

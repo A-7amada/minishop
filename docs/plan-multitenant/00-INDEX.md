@@ -29,7 +29,7 @@ Three consequences of that sentence, each argued in its own document:
 | [04-BACKLOG.md](04-BACKLOG.md) | 18 epics, 87 features, and every story with acceptance criteria and test cases. Two deferred epics written but not estimated. |
 | [05-SPRINT-PLAN.md](05-SPRINT-PLAN.md) | The 23 sprints in dependency order, with milestones. |
 | [06-ESTIMATION.md](06-ESTIMATION.md) | Per feature, per epic, per sprint, per milestone; uncertainty, release cuts, parallel execution, effect on Rafid. |
-| [07-DECISIONS-NEEDED.md](07-DECISIONS-NEEDED.md) | 14 numbered decisions, each with a recommendation and the cost of the alternative. Answerable with digits. |
+| [07-DECISIONS.md](07-DECISIONS.md) | The 14 decisions, approved 19 Dec 2026, each with the rejected alternative and the reason. |
 | [08-DESIGN-IDENTITY.md](08-DESIGN-IDENTITY.md) | Rafid's identity where we work, a neutral shell where the merchant sells; tokens, components, RTL, accessibility. |
 | [09-COMPETITORS-AND-ADVANTAGE.md](09-COMPETITORS-AND-ADVANTAGE.md) | 13 competitors with live pricing, what the table means, our three advantages, what we will not claim. |
 

@@ -7,9 +7,9 @@
 | Date | 19 December 2026 |
 | Owner | Ahmed Hamada |
 | Author | Instinct |
-| Status | Planning only. Nothing implemented, migrated or deployed. |
+| Status | Planning only. Nothing implemented, migrated or deployed. All 14 decisions approved 19 Dec 2026 02:08. |
 | Supersedes | Nothing. MiniShop has never had a BRD. |
-| Related | [HLD](02-HLD.md), [gap analysis](03-GAP-ANALYSIS.md), [backlog](04-BACKLOG.md), [sprints](05-SPRINT-PLAN.md), [estimation](06-ESTIMATION.md), [decisions](07-DECISIONS-NEEDED.md) |
+| Related | [HLD](02-HLD.md), [gap analysis](03-GAP-ANALYSIS.md), [backlog](04-BACKLOG.md), [sprints](05-SPRINT-PLAN.md), [estimation](06-ESTIMATION.md), [decisions](07-DECISIONS.md) |
 
 ## 1. What this document is for
 
@@ -28,8 +28,8 @@ What that changes in this document:
 
 1. **The API is no longer deferred.** The Angular front end talks to nothing else, so the API surface, its contracts and its authentication are Phase A work, not a later epic.
 2. **The storefront and the console are Angular applications**, so every epic that was costed as Razor views is re-costed as Angular screens, routing, state and an HTTP client against the API.
-3. **The storefront needs server-side rendering.** A single-page shop is close to invisible to a crawler, and organic search is a main acquisition channel for a shop. The decision, with its cost, is in [02-HLD.md](02-HLD.md) section 11, and it is question 12 in [07-DECISIONS-NEEDED.md](07-DECISIONS-NEEDED.md).
-4. **Authentication crosses a boundary** that cookie auth handled for free: token and refresh-token design, guards, error and loading states. The decision is HLD section 10 and question 13.
+3. **The storefront needs server-side rendering.** A single-page shop is close to invisible to a crawler, and organic search is a main acquisition channel for a shop. The decision, with its cost, is in [02-HLD.md](02-HLD.md) section 11, and it is decision 12 in [07-DECISIONS.md](07-DECISIONS.md).
+4. **Authentication crosses a boundary** that cookie auth handled for free: token and refresh-token design, guards, error and loading states. The decision is HLD section 10 and decision 13.
 5. **The estimate rises from 133 to 170 working days**, and the reason is set out in [06-ESTIMATION.md](06-ESTIMATION.md): about 37 days of net new work, because the same screens are built twice over - once as an API contract, once as an Angular feature - and because a second build and deploy pipeline exists.
 
 What does not change: the commercial model, the tenancy decision, the Rafid architecture, the design identity, and the instruction to build nothing yet.
@@ -125,7 +125,7 @@ Keep MiniShop single-tenant and sell a deployment per client as a project.
 - Cost: no product revenue, a deployment and support burden per client, and no use of the commercial model in the post.
 - Worth naming because it is the only option that produces cash from MiniShop without building a platform. If Ahmed wants revenue from it in weeks rather than months, this is the honest route, and it does not conflict with Phase A - Phase A is a prerequisite for it too.
 
-**Recommendation: C.** It is the only option that reaches a sellable product early without paying for the same work twice. The estimate that follows from it is 170 working days, of which Phase A is 78.5.
+**Decided: C (D1).** It is the only option that reaches a sellable product early without paying for the same work twice. The estimate that follows from it is 170 working days, of which Phase A is 78.5.
 
 ## 7. Scope
 
@@ -170,7 +170,7 @@ Ahmed settled this on 19 December at 01:33: "تمام نخلص الخيارين 
 | Per order (alternative) | Large flat | about 4,900 EGP (the post's ~$100; confirm the rate at build time) | 0 | The merchant above roughly 2,450 orders a month, where the post's flat plan beats 2 EGP an order |
 | Affiliate | - | - | 20% of the top-ups of merchants the affiliate brought | Marketers and agencies |
 
-The prices above are **proposals inside the band the competitors publish** (Markatty 500, Shanata 550, Vondera 799, Tijarte up to 1,600, HalaOrders ~500 on an annual plan), and they live in configuration so they change without a code change. The number of each plan is the one thing still open: question 2 in [07-DECISIONS-NEEDED.md](07-DECISIONS-NEEDED.md).
+The prices above are **approved, inside the band the competitors publish** (Markatty 500, Shanata 550, Vondera 799, Tijarte up to 1,600, HalaOrders ~500 on an annual plan), and they live in configuration so they change without a code change. The numbers were approved on 19 Dec 2026: decision 2 in [07-DECISIONS.md](07-DECISIONS.md).
 
 Three mechanics follow from selling both shapes:
 
@@ -299,7 +299,7 @@ Ahmed asked on 15 December what this does to the two open projects. Costed in [0
 
 ## 17. Open decisions
 
-Fourteen numbered decisions, each with a recommendation and the cost of the alternative, so a digit answers it: [07-DECISIONS-NEEDED.md](07-DECISIONS-NEEDED.md).
+Fourteen decisions, all approved by Ahmed on 19 December 2026 at 02:08 with "موافق", each recorded with the alternative that was rejected and why: [07-DECISIONS.md](07-DECISIONS.md). Nothing in this document is open.
 
 ## 18. Glossary
 

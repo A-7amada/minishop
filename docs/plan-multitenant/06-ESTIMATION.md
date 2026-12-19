@@ -1,5 +1,7 @@
 # Estimation - per feature
 
+All 14 decisions were approved on 19 Dec 2026 02:08 ([07-DECISIONS.md](07-DECISIONS.md)); 170 working days is the committed scope.
+
 Unit: **working days** of one builder: implementation, tests, the story's test cases, the migration, and the documentation that goes with it, at the pace the Rafid sprints have actually run. Roughly one agent session of 4-6 hours plus review per working day.
 
 Revised 19 Dec 2026 after the 01:58 instruction: the API spine (E17) and the Angular front end (E18) are now in the estimate, and the Razor view work and screen-level design that left the backend are deducted from E04, E05, E06, E11, E13 and E16. Version 1 was 133 working days; this is 170.
@@ -197,7 +199,7 @@ Below that the cuts remove things the product cannot launch without. I would not
 
 ## The deferral question, costed
 
-Ahmed asked for the split from the start, so this is not a proposal to ignore it. It is the cost of the two ways to sequence it:
+The split is decided (D14) and ships as planned. These are the two routes that were rejected, with their cost:
 
 | Route | What ships first | Days | Risk |
 | --- | --- | --- | --- |

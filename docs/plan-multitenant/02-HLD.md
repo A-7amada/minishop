@@ -156,7 +156,7 @@ SecurityHeaders
 | B | Server cookie plus an antiforgery header on every write, no tokens | 2 days now, and every future client (PWA, native, partner) needs the auth rewritten |
 | C | Access token in localStorage | 2 days; any XSS steals a long-lived credential from a console that holds order and payout data |
 
-**Recommendation: A.** It is the shape Rafid already chose for its API epic (JWT plus a session table with zero-window revocation), it survives the PWA and native clients in E19, and it keeps the refresh token out of JavaScript's reach.
+**Decided: A (D13).** It is the shape Rafid already chose for its API epic (JWT plus a session table with zero-window revocation), it survives the PWA and native clients in E19, and it keeps the refresh token out of JavaScript's reach.
 
 Route guards in Angular are a convenience, not a control: every authorisation decision is repeated on the API, and a test asserts that a guard-only protection returns 403 from the API.
 
@@ -171,7 +171,7 @@ A shop that cannot be crawled does not get found, and for a new platform organic
 | C | Client-side only | 0 days; product pages invisible to crawlers, structured data never ships, and the SEO work becomes pointless |
 | D | Keep the storefront in Razor, Angular only for the console | 0 extra days, but contradicts the instruction and splits the front end across two technologies |
 
-**Recommendation: A.** The console and the platform stay plain SPAs; only the storefront is server-rendered.
+**Decided: A (D12).** The console and the platform stay plain SPAs; only the storefront is server-rendered.
 
 Consequence to accept: the SSR service is a second free Render service that sleeps, and a cold storefront is slower than a cold API. The Render Starter decision in the BRD matters more with SSR, not less.
 
