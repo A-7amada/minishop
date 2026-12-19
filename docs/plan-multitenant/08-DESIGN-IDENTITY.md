@@ -7,8 +7,8 @@ Rafid's identity is applied where the operator and the merchant work. It is **no
 | Surface | Whose identity | Why |
 | --- | --- | --- |
 | Platform pages and the platform console | Rafid | It is our product, our sales page, our console |
-| Merchant console | Rafid | The merchant works inside our tool; consistency with Rafid HR and Rafid ERP is the point |
-| Storefront | The merchant's, on a neutral shell | A shopper must never think they are buying from Rafid, and two merchants must not look like the same shop |
+| Merchant console (Angular) | Rafid | The merchant works inside our tool; consistency with Rafid HR and Rafid ERP is the point |
+| Storefront (Angular, server-rendered) | The merchant's, on a neutral shell | A shopper must never think they are buying from Rafid, and two merchants must not look like the same shop |
 | Transactional email | The merchant's name, our footer line | The email comes from the shop, not from the platform |
 
 ## 2. What the Rafid identity is (carried over, not reinvented)
@@ -85,3 +85,21 @@ For MiniShop: **every order shows its money story.** One line, always available,
 - Concept art that is not shipped. Ahmed pushed back on that once already: a design shown must exist in the product in the same sprint.
 - A new palette, a new icon set, or a new typeface for MiniShop. The identity is Rafid's, and inventing a variant would fragment three products into three looks.
 - A drag-and-drop page builder. It is out of scope in the BRD and it would double the storefront estimate.
+
+
+## 11. How this lands in Angular
+
+The design system is now a build artifact, not a stylesheet:
+
+- `libs/ui` holds the tokens, the primitives (button, field, table, dialog, drawer, toast, empty state, skeleton, money display, status chip) and the layout shells, as standalone Angular components. Both apps consume the same library, so the console and the storefront cannot drift.
+- Tokens are CSS custom properties in the library, overridden per tenant only for `--rf-accent` and the logo. A theme change is a token change, not a component change.
+- Arabic and English are separate locale bundles with the same keys; a missing key fails the build, which is how the bilingual requirement stops being aspirational.
+- RTL is handled by logical properties and `dir` on the document, so a component written once works in both directions. A component that needs a mirrored layout uses a CSS logical value, not a second component.
+- The storefront's SSR pass renders the same components on the server, so the first paint and the hydrated app cannot look different. Any component that touches `window` or `localStorage` must guard for the server, and the review checklist includes it.
+- Accessibility lives in the primitives: focus ring, keyboard behaviour, ARIA roles, reduced motion. A screen built from the library inherits it; a screen that hand-rolls a control is rejected in review.
+
+## 12. What the split changes about the design work
+
+- The design work does not shrink; it moves. In version 1 it was spread through the Razor epics (about 18 days); it is now concentrated in `libs/ui` and the Angular screen stories (MS-1801, MS-1803 to MS-1809).
+- The one thing that gets cheaper: a component fixed once is fixed everywhere, because there is exactly one implementation of a table or a price display.
+- The one thing that gets harder: loading, empty and error states are now a per-screen responsibility instead of a server-rendered default, so each screen's definition of done includes all three.

@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Document | Business requirements, MiniShop |
-| Version | 1.0 (draft for Ahmed's review) |
+| Version | 2.0 (draft for Ahmed's review, revised 19 Dec 2026 01:58) |
 | Date | 19 December 2026 |
 | Owner | Ahmed Hamada |
 | Author | Instinct |
@@ -19,6 +19,20 @@ Two clarifications came minutes later and they set the frame:
 
 - "محتاجين ننفذه بنفس الأسلوب" - implement it in the same style. Multi-tenancy is therefore **a decision inside this plan, not the assumption it is built on**. It is Ahmed's own request from 15 December, and it gets answered explicitly here: do it now, later, or not at all, with the cost of each.
 - "والتزم بالموجود بالبوست مع اقتراحاتك" - follow what is in the post, with your suggestions. The commercial model is the one in the EasyOrders post he read tonight. My recommendations go on top of it, in a named suggestions section, not in place of it.
+
+## 1a. What changed at 01:58, and why it matters
+
+Ahmed's instruction at 01:58: "بس خدبالك هتبقى من الاول back.front الباك زى ما هو الفرونت angular" - from the start it is back and front separated, the backend stays as it is, the front end is Angular.
+
+What that changes in this document:
+
+1. **The API is no longer deferred.** The Angular front end talks to nothing else, so the API surface, its contracts and its authentication are Phase A work, not a later epic.
+2. **The storefront and the console are Angular applications**, so every epic that was costed as Razor views is re-costed as Angular screens, routing, state and an HTTP client against the API.
+3. **The storefront needs server-side rendering.** A single-page shop is close to invisible to a crawler, and organic search is a main acquisition channel for a shop. The decision, with its cost, is in [02-HLD.md](02-HLD.md) section 11, and it is question 12 in [07-DECISIONS-NEEDED.md](07-DECISIONS-NEEDED.md).
+4. **Authentication crosses a boundary** that cookie auth handled for free: token and refresh-token design, guards, error and loading states. The decision is HLD section 10 and question 13.
+5. **The estimate rises from 133 to 170 working days**, and the reason is set out in [06-ESTIMATION.md](06-ESTIMATION.md): about 37 days of net new work, because the same screens are built twice over - once as an API contract, once as an Angular feature - and because a second build and deploy pipeline exists.
+
+What does not change: the commercial model, the tenancy decision, the Rafid architecture, the design identity, and the instruction to build nothing yet.
 
 ## 2. Background
 
@@ -111,11 +125,11 @@ Keep MiniShop single-tenant and sell a deployment per client as a project.
 - Cost: no product revenue, a deployment and support burden per client, and no use of the commercial model in the post.
 - Worth naming because it is the only option that produces cash from MiniShop without building a platform. If Ahmed wants revenue from it in weeks rather than months, this is the honest route, and it does not conflict with Phase A - Phase A is a prerequisite for it too.
 
-**Recommendation: C.** It is the only option that reaches a sellable product early without paying for the same work twice. The estimate that follows from it is 133 working days, of which Phase A is 57.5.
+**Recommendation: C.** It is the only option that reaches a sellable product early without paying for the same work twice. The estimate that follows from it is 170 working days, of which Phase A is 78.5.
 
 ## 7. Scope
 
-### Phase A - Rafid standard, tenant-ready (sprints 1-8, 57.5 working days)
+### Phase A - Rafid standard, tenant-ready, API spine and Angular foundation (sprints 1-11, 78.5 working days)
 
 - .NET 10, PostgreSQL on Neon, EF Core migrations, a real test suite, CI on every push.
 - Clean Architecture kept and tightened: Domain / Application / Infrastructure / Web, no EF in controllers, no business rules in views.
@@ -125,7 +139,7 @@ Keep MiniShop single-tenant and sell a deployment per client as a project.
 - The existing feature set preserved and completed where it is thin: real categories, product images, pagination, password reset, email.
 - A pilot store live on production infrastructure.
 
-### Phase B - the platform (sprints 9-18, 75.5 working days)
+### Phase B - the platform (sprints 12-23, 91.5 working days)
 
 - Self-service signup, store provisioning and an onboarding wizard that ends with a published store.
 - The per-order fee, wallet, top-ups, invoices, the flat plan for large merchants, and the affiliate programme.
@@ -136,8 +150,8 @@ Keep MiniShop single-tenant and sell a deployment per client as a project.
 
 ### Out of scope for this programme
 
-- Rafid ERP integration (orders to invoices and stock). Written as epic E17, excluded from the estimate.
-- Storefront API and mobile app. Epic E18, excluded.
+- Rafid ERP integration (orders to invoices and stock). Written as epic E19, excluded from the estimate.
+- PWA and native shell. Epic E20, excluded.
 - Merchant custom domains in v1 (subdomain only; custom domain is the first post-launch item).
 - Marketplace behaviour (many sellers inside one store), digital products, shopper subscriptions, multi-currency.
 - A page builder or theme marketplace. Merchants choose a layout and colours, not a page structure.
@@ -206,7 +220,7 @@ Rafid ERP already has sales invoices, stock and a counter/POS module, so a store
 
 What this plan does to keep that integration cheap later, without building it now: stable public order numbers, stable SKUs, a per-store link code, and an order model that records money in a shape an invoice can be produced from (subtotal, discount, shipping, COD fee, tax placeholder, currency). No ERP code, no shared database, no ERP schema in v1.
 
-The integration itself is epic E17, written in the backlog, 20 working days, and excluded from the 133.
+The integration itself is epic E19, written in the backlog, 20 working days, and excluded from the 170.
 
 ## 11. Functional requirements by module
 
@@ -279,13 +293,13 @@ Stated here as requirements; the stories and acceptance criteria are in [04-BACK
 
 Ahmed asked on 15 December what this does to the two open projects. Costed in [06-ESTIMATION.md](06-ESTIMATION.md) section 6:
 
-- Phase A is 57.5 working days and Phase B another 75.5, of one builder. That capacity has to come from somewhere.
+- Phase A is 78.5 working days and Phase B another 91.5, of one builder. That capacity has to come from somewhere.
 - The orchestrator already runs parallel builders, so the realistic model is one builder on MiniShop while HR and ERP keep their lanes. Sprints 1-3 are a hard chain; from sprint 5 the storefront, catalog and billing streams can run in parallel.
 - Calendar cost to Rafid: roughly 3-4 weeks of slower ERP progress if one existing builder moves; close to zero if a fourth builder is added.
 
 ## 17. Open decisions
 
-Eleven numbered decisions, each with a recommendation and the cost of the alternative, so a digit answers it: [07-DECISIONS-NEEDED.md](07-DECISIONS-NEEDED.md).
+Fourteen numbered decisions, each with a recommendation and the cost of the alternative, so a digit answers it: [07-DECISIONS-NEEDED.md](07-DECISIONS-NEEDED.md).
 
 ## 18. Glossary
 

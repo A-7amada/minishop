@@ -2,7 +2,7 @@
 
 Format: every story has an id, acceptance criteria (AC) and test cases (TC). A story is done when it is implemented, tested and deployed (Ahmed's definition, 27 Nov 2026). Sprints are in [05-SPRINT-PLAN.md](05-SPRINT-PLAN.md).
 
-Ids: `MS-<epic><nn>`, so `MS-203` is epic 2, story 3. Epics E01-E16 are in the 90-day estimate. E17 and E18 are written and excluded.
+Ids: `MS-<epic><nn>`, so `MS-203` is epic 2, story 3. Epics E01-E18 are in the estimate. E19 and E20 are written and excluded.
 
 | Epic | Name | Phase | Sprints |
 | --- | --- | --- | --- |
@@ -21,9 +21,11 @@ Ids: `MS-<epic><nn>`, so `MS-203` is epic 2, story 3. Epics E01-E16 are in the 9
 | E13 | Customers and storefront | B | 14-15 |
 | E14 | Notifications | B | 16 |
 | E15 | Security and operations | B | 17 |
-| E16 | Design system application | A/B | 18 |
-| E17 | Rafid ERP link | deferred | - |
-| E18 | Storefront API and PWA | deferred | - |
+| E16 | Design tokens (component and screen design moved to E18) | A | 1-2 |
+| E17 | API spine: tokens, contracts, SSR, front-end pipeline | A | 4-6 |
+| E18 | Angular front end: console, platform, storefront | A/B | 7-22 |
+| E19 | Rafid ERP link | deferred | - |
+| E20 | PWA and native shell | deferred | - |
 
 ---
 
@@ -859,17 +861,168 @@ TC:
 
 ---
 
+## E17 API spine (new after the 01:58 revision)
+
+### F17.1 Authentication across the boundary
+
+**MS-1701 - Token authentication and sessions**
+AC:
+- 15-minute JWT access token with tenant, user and session claims; refresh token rotated on every use, hashed at rest, in its own table with a family id.
+- Access token is never persisted in the browser; refresh cookie is HttpOnly, Secure, SameSite=Lax, scoped to the API host.
+- Sign-out, password change and disable revoke the session immediately (zero window); a reused revoked refresh token revokes the whole family.
+TC:
+- T1: a revoked session's access token is rejected on the next request.
+- T2: replaying an old refresh token kills the family and forces a re-login.
+- T3: a token for tenant A is rejected on tenant B's host.
+
+### F17.2 Contracts and client generation
+
+**MS-1702 - API conventions and a generated Angular client**
+AC:
+- Versioned routes, one error envelope, one pagination shape, money as a decimal string with a currency code, `Idempotency-Key` on retryable writes.
+- OpenAPI is generated per environment and the Angular client is generated from it in CI.
+- A changed DTO without a regenerated client fails the build.
+TC:
+- T1: renaming a DTO field breaks CI with a readable message.
+- T2: the published OpenAPI document matches the running API.
+
+### F17.3 Edge concerns
+
+**MS-1703 - CORS, rate limits, health, correlation**
+AC:
+- CORS allow-list per environment for the two front-end origins; credentials only on the refresh route.
+- Rate limits on auth, signup, checkout and webhook routes, per IP and per tenant.
+- `/health`, `/health/ready`, and a correlation id echoed in the error envelope and the logs.
+TC:
+- T1: an origin outside the allow-list is refused.
+- T2: a rate-limited request returns 429 with `Retry-After`.
+
+### F17.4 Server-side rendering
+
+**MS-1704 - Storefront SSR service**
+AC:
+- Angular SSR build served by a Node process; static routes prerendered at build, product/category/search/cart server-rendered, hydration on the client.
+- Rendered HTML cached 60 s keyed by tenant and path, invalidated on catalog change.
+- A crawler fetching a product URL receives the full HTML with title, meta, structured data and price.
+TC:
+- T1: `curl` of a product URL returns the product name and price in the HTML.
+- T2: the SSR service survives the API being briefly unavailable and shows a designed error page.
+- T3: p95 render under 300 ms with a 500-product catalog.
+
+### F17.5 Front-end pipeline
+
+**MS-1705 - Build and deploy both Angular apps**
+AC:
+- One workspace, two apps, one library; environment configuration injected at build, no secrets in the bundle.
+- CI builds and tests both apps on every push; the console deploys as static, the storefront as SSR.
+- A preview deploy per pull request.
+TC:
+- T1: a broken Angular build blocks the PR.
+- T2: the bundle contains no secret and no external asset URL.
+
+## E18 Angular front end (new after the 01:58 revision)
+
+### F18.1 Foundation
+
+**MS-1801 - Workspace, UI library and app shell**
+AC:
+- Angular workspace with `apps/storefront`, `apps/console`, `libs/ui`; standalone components, signals, lazy routes.
+- The Rafid token layer and the component set (buttons, fields, table, dialog, drawer, toast, empty state, skeleton, money display, status chip) live in `libs/ui` and are consumed by both apps.
+- Arabic and English bundles, `dir` switching, logical CSS properties, focus management on route change.
+TC:
+- T1: the same component renders correctly in both languages and directions.
+- T2: a missing translation key fails the build.
+- T3: every route has a designed loading, empty and error state.
+
+**MS-1802 - Auth screens, guards and interceptors**
+AC:
+- Sign-in, sign-up, verify, forgot and reset screens for merchant and customer; platform sign-in with TOTP.
+- Interceptors: token, refresh-on-401 with a single in-flight refresh, error envelope to a toast, correlation id.
+- Guards per area; the API repeats every check, and a test asserts a guard-only route still returns 403 from the API.
+TC:
+- T1: an expired token triggers one refresh, not a storm of them.
+- T2: a failed refresh redirects to sign-in and preserves the intended route.
+
+### F18.2 Merchant console
+
+**MS-1803 - Catalog screens**
+AC:
+- Categories, products, variants and image upload with drag-and-drop, progress and quota errors; list with filters, search, bulk selection and inline stock edit.
+- Server-side pagination and sorting; the URL carries the filter state so a view can be shared.
+- Every destructive action asks for confirmation and reports the result.
+TC:
+- T1: 500 products paginate and filter without a full reload.
+- T2: a failed image upload shows the reason and keeps the rest of the form.
+
+**MS-1804 - Orders, fulfilment and shipping screens**
+AC:
+- Order list with filters and saved views; order detail with timeline, notes, status actions, packing slip and invoice download.
+- Returns flow with the same states as the API; shipping zones and governorate editor with a map-free table.
+- Bulk actions on a filtered selection, with a confirmation that states the count.
+TC:
+- T1: an invalid status transition is impossible from the UI and refused by the API.
+- T2: a batch of 20 packing slips downloads as one PDF.
+
+**MS-1805 - Billing, wallet and pricing screens**
+AC:
+- Plan and shape comparison at the merchant's own order volume, with the arithmetic shown; plan change with proration preview.
+- Wallet balance, top-up flow, ledger with filters, invoices list and download.
+- The public pricing page in the storefront app reads the same plan configuration.
+TC:
+- T1: at 299 orders the comparison shows the per-order plan; at 301 it shows Start.
+- T2: a top-up is reflected in the wallet without a reload.
+
+**MS-1806 - Settings, onboarding and team**
+AC:
+- Store settings, branding with palette guard, policy pages, team members and roles, notification preferences.
+- The five-step wizard with resumable server-side state and a publish checklist.
+- Every setting shows a one-line explanation of what it changes.
+TC:
+- T1: closing the browser mid-wizard resumes at the right step.
+- T2: a staff member cannot reach billing.
+
+### F18.3 Platform console
+
+**MS-1807 - Platform screens**
+AC:
+- Store list, detail, suspend and restore with a reason, plan assignment, usage and the operations dashboard, audit log with filters and CSV export.
+- Platform area is reachable only on the apex host with a platform token.
+TC:
+- T1: a merchant token cannot load any platform route.
+- T2: the dashboard numbers match the API for a seeded day.
+
+### F18.4 Storefront
+
+**MS-1808 - Storefront core**
+AC:
+- Home, category, product, search, cart, checkout, account, order tracking; three layout variants; per-store logo, accent and default language.
+- SSR for every catalog and checkout route with hydration; cart survives a reload and a device change for a signed-in shopper.
+- Checkout works at 360 px in Arabic with the COD and card paths.
+TC:
+- T1: a product page renders server-side and hydrates without a layout shift.
+- T2: two stores with different accents and layouts look like two different shops.
+- T3: checkout completes end to end in Arabic on a 360 px viewport.
+
+**MS-1809 - Storefront extras**
+AC:
+- Verified reviews with rating summary, search with filters and sort, sitemap and robots per store, structured data matching visible content, Open Graph tags.
+- Performance budget enforced in CI: first contentful paint under 2.5 s on a throttled profile with a 500-product catalog.
+TC:
+- T1: structured data validates for a product with reviews.
+- T2: a 200 KB JS addition fails the budget check.
+
+
 ## Deferred epics (written, not estimated)
 
-### E17 - Rafid ERP link (20 working days when taken)
+### E19 - Rafid ERP link (20 working days when taken)
 
-**MS-1701 - Store link code and connection** - a store connects to a Rafid ERP company with a code; the connection is revocable; AC: only the ERP company admin can accept; the link shows in both consoles.
-**MS-1702 - Delivered order becomes a sales invoice** - with customer mapping, tax rate and currency; idempotent on order id; a failure is retried and visible.
-**MS-1703 - Stock synchronisation** - ERP stock decrements on order and restores on return, with a conflict report when the two disagree.
-**MS-1704 - Cash and fees in the ledger** - COD cash posts to the ERP cash account; the platform fee posts as an expense; a monthly statement reconciles.
+**MS-1901 - Store link code and connection** - a store connects to a Rafid ERP company with a code; the connection is revocable; AC: only the ERP company admin can accept; the link shows in both consoles.
+**MS-1902 - Delivered order becomes a sales invoice** - with customer mapping, tax rate and currency; idempotent on order id; a failure is retried and visible.
+**MS-1903 - Stock synchronisation** - ERP stock decrements on order and restores on return, with a conflict report when the two disagree.
+**MS-1904 - Cash and fees in the ledger** - COD cash posts to the ERP cash account; the platform fee posts as an expense; a monthly statement reconciles.
 
-### E18 - Storefront API and PWA (12 working days when taken)
+### E20 - PWA and native shell (12 working days when taken)
 
-**MS-1801 - Token API** - JWT with a session table, zero-window revocation, per-tenant scoping, rate limits; the same pattern as Rafid's API epic.
-**MS-1802 - Storefront PWA** - installable, offline catalog browsing, cart persisted locally, checkout online-only.
-**MS-1803 - Merchant mobile shell** - order list and status changes on a phone.
+**MS-2001 - Offline storefront** - catalog and cart browse offline in the PWA, checkout online only; the API already supports it after E17.
+**MS-2002 - Installable PWA** - manifest, service worker, install prompt, update flow.
+**MS-2003 - Merchant mobile shell** - order list and status changes on a phone.

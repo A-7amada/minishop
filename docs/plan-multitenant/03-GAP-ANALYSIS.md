@@ -67,3 +67,24 @@ Legend: **Have** = usable as is; **Extend** = real work on something that exists
 ## 5. What is not in the repository at all
 
 Email of any kind, password reset, image upload, pagination, search beyond a name filter, reviews, returns, invoices, PDF generation, rate limiting, audit trail, backups, CI, an API, a platform console, billing, or any notion of a second store. These are the bulk of the estimate, and they are why the number is 90 days and not 20.
+
+
+## 6. What the 01:58 revision changes in the gap
+
+Ahmed moved the product to a separated back end and an Angular front end, so the gap has a second dimension: what exists on the server side is mostly reusable, and what exists on the view side is almost entirely not.
+
+| Area | Today | Under the new architecture | Verdict |
+| --- | --- | --- | --- |
+| Domain model and rules | 39 C# files, entities and services in four projects | Same layering, kept | **Reuse** |
+| Application services | `CatalogService`, `OrderService`, `ShippingService`, `ShopService`, `CartService`, `AccountService`, `AssistantService` | Same services, exposed through API controllers | **Reuse, then wrap** |
+| Repositories and EF | Four repositories, `AppDbContext` | Same, with `TenantId` and RLS | **Reuse with tenancy** |
+| Controllers | MVC controllers returning views | Replaced by API controllers returning JSON | **Rewrite** (thin, but every action changes shape) |
+| Razor views and layouts | 20 `.cshtml` files, the entire storefront and admin UI | Replaced by Angular components | **Discard as code, keep as reference** for layout, copy and behaviour |
+| `site.css` | A complete, coherent design of its own | Replaced by the Rafid token layer and Angular components | **Discard, keep the layout patterns** |
+| Localization | `.resx` files and a culture controller | Moves to `@angular/localize` bundles and server-side localised messages | **Rewrite the plumbing, keep the translated strings** |
+| Cookie authentication | Cookie scheme with an `is_admin` claim | JWT plus rotating refresh, three principals | **Rewrite** |
+| Session cart | `SessionCartStore` | Persisted cart in the database, served by the API | **Rewrite** (the pricing and stock logic inside `CartService` survives) |
+| The assistant | `AssistantService`, deterministic, no API cost | Exposed as an API endpoint, rendered by an Angular chat component | **Reuse the logic, rebuild the UI** |
+| Smoke test | `tests/smoke.py`, Playwright against the Razor app | Same approach against the Angular app, plus API contract tests | **Rewrite** |
+
+Net effect: the server-side logic is a real asset worth roughly 8-10 days of the estimate, and the view layer is worth nothing as code. The one thing the existing views give us is a tested behaviour reference: every rule they enforce today (stock recheck, coupon validation, address validation, status transitions) is written down in the stories and must survive the move.

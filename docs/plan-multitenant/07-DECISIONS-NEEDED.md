@@ -8,7 +8,7 @@ Rule Ahmed set tonight: no bare question - every decision carries a recommendati
 
 | Option | What it means | Cost |
 | --- | --- | --- |
-| **1 (recommended)** | One programme, two phases: harden to the Rafid standard **and** put tenancy in from the first migration, launch with one pilot store, then open signup and billing | 133 working days to launchable; a real store live at day 43 |
+| **1 (recommended)** | One programme, two phases: harden to the Rafid standard **and** put tenancy in from the first migration, launch with one pilot store, then open signup and billing | 170 working days to launchable; a real store live at day 78.5 |
 | 2 | Multi-tenant first, everything else after | about 25 more days before anything a merchant can use exists; every screen rewritten before it is designed |
 | 3 | Ship single-tenant now, multi-tenant later | 15-20 days of pure rework on top of the same feature work, done later under live data |
 | 4 | Never: sell a deployment per client | no product revenue, a deployment and support burden per client, and the post's model is unusable |
@@ -90,10 +90,10 @@ Rule Ahmed set tonight: no bare question - every decision carries a recommendati
 
 | Option | What it means | Cost |
 | --- | --- | --- |
-| **1 (recommended)** | Full scope: 133 working days | the longest path to launch, the strongest product |
-| 2 | Cut to 116.5 days: no CSV import or bulk edit, no reviews, no SEO pass, no affiliate, no returns module, one storefront layout | a merchant with 300 products types them in; no affiliate channel at launch; returns by phone |
+| **1 (recommended)** | Full scope: 170 working days | the longest path to launch, the strongest product |
+| 2 | Cut to 153 days: no CSV import or bulk edit, no storefront extras (reviews, search UI, SEO), no affiliate, no returns module, one storefront layout instead of three | a merchant with 300 products types them in; no reviews; no affiliate at launch; returns by phone |
 
-**Why 1:** the cuts in option 2 remove the things a real merchant notices in the first week. If launch timing matters more than polish, option 2 is defensible - but I would not go below 116.
+**Why 1:** the cuts in option 2 remove the things a real merchant notices in the first week. If launch timing matters more than polish, option 2 is defensible - but I would not go below 153.
 
 ---
 
@@ -128,3 +128,41 @@ Rule Ahmed set tonight: no bare question - every decision carries a recommendati
 | 2 | Take it down at the first deploy | portfolio link breaks; clients who were given the demo account lose it |
 
 **Why 1:** the demo is on his portfolio and in his freelance profiles.
+
+
+---
+
+### 12. Storefront rendering
+
+| Option | What it means | Cost |
+| --- | --- | --- |
+| **1 (recommended)** | Angular SSR for the storefront: prerender the static routes, server-render product, category, search and cart, hydrate on the client | 6 working days (MS-1704) plus a Node service on the free tier that sleeps |
+| 2 | Prerender for crawlers only, client-side for people | 2 days; a hidden fork in behaviour, and link previews and social scrapers still get nothing |
+| 3 | Client-side only | 0 days; product pages are invisible to crawlers, and the SEO work becomes pointless |
+| 4 | Keep the storefront in Razor, Angular only for the console | 0 extra days, but contradicts the instruction and leaves two front-end technologies |
+
+**Why 1:** for a new shop, organic search is one of the few acquisition channels that costs no money, and a client-rendered shop has nothing for a crawler to read. The console does not have this problem and stays a plain SPA.
+
+---
+
+### 13. How authentication works across the split
+
+| Option | What it means | Cost |
+| --- | --- | --- |
+| **1 (recommended)** | 15-minute JWT in memory plus a rotating refresh token in an HttpOnly cookie, a session row per device, zero-window revocation, CSRF token on refresh | 4 days, inside MS-1701; the same shape Rafid's API epic already chose |
+| 2 | Server cookie plus antiforgery header on every write | 2 days now; every future client needs the auth rewritten |
+| 3 | Token in localStorage | 2 days; any XSS steals a long-lived credential from a console that holds payout data |
+
+**Why 1:** it is the only option that survives the PWA and native clients later without a rewrite, and it keeps the refresh token out of JavaScript's reach.
+
+---
+
+### 14. Sequencing the split
+
+| Option | What it means | Cost |
+| --- | --- | --- |
+| **1 (recommended)** | As planned: API spine in Phase A, Angular console and storefront after it, both shipped together | 170 days; nothing is built twice |
+| 2 | Backend and API first, Angular later, keeping the Razor storefront alive in the meantime | 115 to a working API, then 55; two front ends to maintain for months, and the pilot cannot take real merchants until the Angular storefront exists, so the "early" milestone is not earlier for a merchant |
+| 3 | Angular console first, storefront client-rendered later | about 145; no SEO at launch, which delays the shop window |
+
+**Why 1:** option 2 moves the same 55 days later without making a merchant's experience earlier, and it costs a second front end in maintenance. Option 3 only works if you accept a storefront crawlers cannot read.
